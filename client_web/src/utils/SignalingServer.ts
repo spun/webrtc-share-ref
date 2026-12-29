@@ -1,5 +1,5 @@
 import { realTimeDatabase } from './firebase';
-import { onChildAdded, ref, off, set, DatabaseReference, push, child } from "firebase/database";
+import { onChildAdded, ref, off, set, type DatabaseReference, push, child } from "firebase/database";
 
 const db = realTimeDatabase;
 
@@ -53,7 +53,6 @@ class SignalingServer {
     this.removeOnMessageListener();
     this.messagesFolderRef = ref(db, `rooms/${this.roomId}/${this.peerMessagesFolder}`);
     onChildAdded(this.messagesFolderRef, (data) => {
-      if (!data) return;
       const { description, candidate } = data.val();
       if (description) {
         callback({ description: JSON.parse(description) });

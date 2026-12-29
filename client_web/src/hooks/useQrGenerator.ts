@@ -28,12 +28,13 @@ function useQrGenerator(content: string, width: number): [string, boolean, objec
         const url = await QRCode.toDataURL(content, { width: width });
         setQrData(url);
       } catch (err) {
-        setError({ error: `Error generating QR: ${err}` });
+        const message = err instanceof Error ? err.message : String(err);
+        setError({ error: `Error generating QR: ${message}` });
       } finally {
         setLoading(false);
       }
     }
-    generateQrCode();
+    void generateQrCode();
   }, [content, width]);
 
   return [qrData, loading, error];

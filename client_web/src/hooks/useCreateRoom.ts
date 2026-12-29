@@ -13,13 +13,13 @@ function useCreateRoom() {
   const [roomId, setRoomId] = useState('');
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       // Create a new child inside the "rooms" node
       const newRoom = push(child(ref(db), 'rooms'));
       // Set the title value
       await set(newRoom.ref, { title: 'title' });
       // Retrieve the id of the generated child
-      const roomKey = newRoom.key ?? "";
+      const roomKey = newRoom.key;
       // Update the roomId value with the child key
       setRoomId(roomKey);
     })();

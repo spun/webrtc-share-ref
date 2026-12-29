@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { DataSnapshot, ref, off, onValue } from "firebase/database";
+import { type DataSnapshot, ref, off, onValue } from "firebase/database";
 
 import { realTimeDatabase } from '../utils/firebase';
 

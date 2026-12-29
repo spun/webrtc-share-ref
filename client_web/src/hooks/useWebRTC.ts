@@ -34,7 +34,7 @@ function useWebRTC(
   useEffect(() => {
     // If the roomId is empty, stop. The roomId could be empty if
     // another hook is in charge of retrieve it.
-    if (!roomId || roomId === '') return;
+    if (!roomId || roomId === '') return undefined;
 
     // Create instance of the signaling server
     const signalingServer = new SignalingServer(roomId, isInitiator);
@@ -50,7 +50,9 @@ function useWebRTC(
     // send any ice candidates to the other peer
     peerConnection.onicecandidate = ({ candidate }) => {
       if (candidate) {
-        signalingServer.sendMessage({ candidate });
+        signalingServer
+          .sendMessage({ candidate })
+          .catch((err: unknown) => { console.error('sendMessage failed:', err) });;
       }
     };
 
@@ -61,7 +63,9 @@ function useWebRTC(
           makingOffer = true;
           await peerConnection.setLocalDescription(await peerConnection.createOffer());
           if (peerConnection.localDescription) {
-            signalingServer.sendMessage({ description: peerConnection.localDescription });
+            signalingServer
+              .sendMessage({ description: peerConnection.localDescription })
+              .catch((err: unknown) => { console.error('sendMessage failed:', err) });
           }
         } catch (err) {
           console.error(err);
@@ -69,52 +73,66 @@ function useWebRTC(
       }
     };
 
+    const controller = new AbortController();
+    const { signal } = controller;
     const dataChannel = peerConnection.createDataChannel('chat', { negotiated: true, id: 0 });
-    dataChannel.onopen = () => {
+    dataChannel.addEventListener("open", () => {
       // Notify we are now connected
       setIsConnected(true);
       // Save the channel
       setChannel(dataChannel);
-    };
+    }, { signal });
     // Listen for channel close events
-    dataChannel.onclose = () => setIsConnected(false);
+    dataChannel.addEventListener("close", () => setIsConnected(false), { signal });
     // Append any received messages to the list
-    dataChannel.onmessage = ({ data }) => setMessages((prevMessages) => [...prevMessages, data]);
+    dataChannel.addEventListener("message", ({ data }: MessageEvent<unknown>) => {
+      // Ignore anything that isn't text
+      if (typeof data !== 'string') return;
+      setMessages((prevMessages) => [...prevMessages, data])
+    }, { signal });
 
     // Start listening the signaling server for any new candidates
-    signalingServer.setOnMessageListener(async ({ description, candidate }) => {
-      try {
-        if (description) {
-          const offerCollision = description.type === 'offer'
-            && (makingOffer || peerConnection.signalingState !== 'stable');
+    signalingServer.setOnMessageListener(({ description, candidate }) => {
+      void (async () => {
+        try {
+          if (description) {
+            const offerCollision = description.type === 'offer'
+              && (makingOffer || peerConnection.signalingState !== 'stable');
 
-          ignoreOffer = !polite && offerCollision;
-          if (ignoreOffer) {
-            return;
-          }
-          await peerConnection.setRemoteDescription(description); // SRD rolls back as needed
+            // oxlint-disable-next-line no-unnecessary-condition
+            ignoreOffer = !polite && offerCollision;
+            // oxlint-disable-next-line no-unnecessary-condition
+            if (ignoreOffer) {
+              return;
+            }
+            await peerConnection.setRemoteDescription(description); // SRD rolls back as needed
 
-          if (description.type === 'offer') {
-            await peerConnection.setLocalDescription(await peerConnection.createAnswer());
-            if (peerConnection.localDescription) {
-              signalingServer.sendMessage({ description: peerConnection.localDescription });
+            if (description.type === 'offer') {
+              await peerConnection.setLocalDescription(await peerConnection.createAnswer());
+              if (peerConnection.localDescription) {
+                signalingServer
+                  .sendMessage({ description: peerConnection.localDescription })
+                  .catch((err: unknown) => { console.error('sendMessage failed:', err) });
+              }
+            }
+          } else if (candidate) {
+            try {
+              await peerConnection.addIceCandidate(candidate);
+            } catch (err) {
+              if (!ignoreOffer) throw err; // Suppress ignored offer's candidates
             }
           }
-        } else if (candidate) {
-          try {
-            await peerConnection.addIceCandidate(candidate);
-          } catch (err) {
-            if (!ignoreOffer) throw err; // Suppress ignored offer's candidates
-          }
+        } catch (err) {
+          console.error(err);
         }
-      } catch (err) {
-        console.error(err);
-      }
+      })();
     });
 
     // Disconnect
     return () => {
       signalingServer.removeOnMessageListener();
+      controller.abort();  // stop listening first
+      dataChannel.close(); // then close the channel
     };
   }, [roomId, isInitiator]);
 
