@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "node .next/standalone/server.js"
+    "start": "node .next/standalone/server.js",
+    "lint": "oxlint --type-aware --deny-warnings ."
   },
   "dependencies": {
     "firebase": "13.5.1",
@@ -19,6 +20,8 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "typescript": "^7"
   }
 }

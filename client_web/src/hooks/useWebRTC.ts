@@ -50,7 +50,9 @@ function useWebRTC(
     // send any ice candidates to the other peer
     peerConnection.onicecandidate = ({ candidate }) => {
       if (candidate) {
-        signalingServer.sendMessage({ candidate });
+        signalingServer
+          .sendMessage({ candidate })
+          .catch((err: unknown) => { console.error('sendMessage failed:', err) });;
       }
     };
 
@@ -61,7 +63,9 @@ function useWebRTC(
           makingOffer = true;
           await peerConnection.setLocalDescription(await peerConnection.createOffer());
           if (peerConnection.localDescription) {
-            signalingServer.sendMessage({ description: peerConnection.localDescription });
+            signalingServer
+              .sendMessage({ description: peerConnection.localDescription })
+              .catch((err: unknown) => { console.error('sendMessage failed:', err) });
           }
         } catch (err) {
           console.error(err);
@@ -97,7 +101,9 @@ function useWebRTC(
           if (description.type === 'offer') {
             await peerConnection.setLocalDescription(await peerConnection.createAnswer());
             if (peerConnection.localDescription) {
-              signalingServer.sendMessage({ description: peerConnection.localDescription });
+              signalingServer
+                .sendMessage({ description: peerConnection.localDescription })
+                .catch((err: unknown) => { console.error('sendMessage failed:', err) });
             }
           }
         } else if (candidate) {
