@@ -14,9 +14,9 @@
     "suspicious": "warn"
   },
   "rules": {
-    // this rule is not necessary on React 17+
-    "react/react-in-jsx-scope": "off",
-    // allow unassigned imports for any module ending with 
+    "eqeqeq": "error",
+    "import/no-cycle": "error",
+    // allow unassigned imports for any module ending with .css
     "import/no-unassigned-import": [
       "warn",
       {
@@ -24,7 +24,19 @@
           "**/*.css"
         ]
       }
-    ]
+    ],
+    // this rule is not necessary on React 17+
+    "react/react-in-jsx-scope": "off",
+    "react/rules-of-hooks": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-deprecated": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unnecessary-condition": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/prefer-nullish-coalescing": "error",
+    "typescript/return-await": "error",
   },
   "env": {
     "builtin": true
