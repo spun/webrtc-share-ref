@@ -34,7 +34,7 @@ function useWebRTC(
   useEffect(() => {
     // If the roomId is empty, stop. The roomId could be empty if
     // another hook is in charge of retrieve it.
-    if (!roomId || roomId === '') return;
+    if (!roomId || roomId === '') return undefined;
 
     // Create instance of the signaling server
     const signalingServer = new SignalingServer(roomId, isInitiator);
@@ -73,17 +73,19 @@ function useWebRTC(
       }
     };
 
+    const controller = new AbortController();
+    const { signal } = controller;
     const dataChannel = peerConnection.createDataChannel('chat', { negotiated: true, id: 0 });
-    dataChannel.onopen = () => {
+    dataChannel.addEventListener("open", () => {
       // Notify we are now connected
       setIsConnected(true);
       // Save the channel
       setChannel(dataChannel);
-    };
+    }, { signal });
     // Listen for channel close events
-    dataChannel.onclose = () => setIsConnected(false);
+    dataChannel.addEventListener("close", () => setIsConnected(false), { signal });
     // Append any received messages to the list
-    dataChannel.onmessage = ({ data }) => setMessages((prevMessages) => [...prevMessages, data]);
+    dataChannel.addEventListener("message", ({ data }) => setMessages((prevMessages) => [...prevMessages, data]), { signal });
 
     // Start listening the signaling server for any new candidates
     signalingServer.setOnMessageListener(async ({ description, candidate }) => {
@@ -121,6 +123,8 @@ function useWebRTC(
     // Disconnect
     return () => {
       signalingServer.removeOnMessageListener();
+      controller.abort();  // stop listening first
+      dataChannel.close(); // then close the channel
     };
   }, [roomId, isInitiator]);
 
