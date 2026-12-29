@@ -3,13 +3,29 @@
   "plugins": [
     "typescript",
     "unicorn",
-    "oxc"
+    "oxc",
+    "react",
+    "nextjs",
+    "import",
+    "jsx-a11y"
   ],
   "categories": {
     "correctness": "error",
     "suspicious": "warn"
   },
-  "rules": {},
+  "rules": {
+    // this rule is not necessary on React 17+
+    "react/react-in-jsx-scope": "off",
+    // allow unassigned imports for any module ending with 
+    "import/no-unassigned-import": [
+      "warn",
+      {
+        "allow": [
+          "**/*.css"
+        ]
+      }
+    ]
+  },
   "env": {
     "builtin": true
   }
